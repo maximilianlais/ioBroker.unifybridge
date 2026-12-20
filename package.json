@@ -1,6 +1,6 @@
 {
   "name": "iobroker.unifybridge",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Bridge UniFi Protect devices to Apple Home",
   "author": {
     "name": "maximilianlais",
