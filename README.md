@@ -26,6 +26,12 @@ Protect uses a self-signed certificate by default. TLS verification is therefore
 
 The adapter writes Homebridge's configuration in the ioBroker instance data directory with owner-only permissions on POSIX systems. This temporary file must contain the Protect password for the upstream plugin to authenticate and is removed when the adapter shuts down cleanly. Protect credentials are never written to adapter logs.
 
+## Camera media datapoints
+
+For each discovered camera, the adapter creates `cameras.<encoded-camera-id>.liveStream` and `cameras.<encoded-camera-id>.snapshot` states. `liveStream` contains an RTSPS URL for the highest-resolution channel that is enabled for RTSP in Protect; enable RTSP for a camera in Protect before using its URL in an RTSP-compatible player. The URL is blank when no channel is available. `snapshot` contains a JPEG data URL and refreshes every 60 seconds by default; set the snapshot refresh interval to `0` to disable automatic snapshots.
+
+The streams and snapshots are available to ioBroker consumers; Apple Home camera streaming continues to be provided by the managed Homebridge plugin.
+
 ## Supported devices and features
 
 Device and feature support follows the upstream [Homebridge UniFi Protect plugin](https://github.com/hjdhjd/homebridge-unifi-protect), which discovers supported devices automatically and supports cameras, doorbells, sensors, lights, chimes, and other Protect devices. Upstream documentation describes model-specific support, feature options, video requirements, and HomeKit Secure Video limitations.

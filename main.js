@@ -6,6 +6,7 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const utils = require('@iobroker/adapter-core');
 const { createHomebridgeConfig, writeHomebridgeConfig } = require('./lib/homebridge-config');
+const { cameraChannelId, cameraStreamUrl, snapshotDataUrl } = require('./lib/protect-media');
 
 class Unifybridge extends utils.Adapter {
 	constructor(options) {
@@ -18,6 +19,17 @@ class Unifybridge extends utils.Adapter {
 		this.homebridgeConfigPath = null;
 		this.restartTimer = null;
 		this.restartDelay = 1000;
+		this.protectClient = null;
+		this.mediaAbortController = null;
+		this.protectConnectPromise = null;
+		this.protectConnectAbortController = null;
+		this.protectRetryTimer = null;
+		this.protectRetryDelay = 5000;
+		this.mediaRefreshTimer = null;
+		this.snapshotIntervalMs = 60_000;
+		this.lastSnapshotAt = new Map();
+		this.mediaRefreshRunning = false;
+		this.mediaRefreshPromise = null;
 		this.shuttingDown = false;
 		this.on('ready', this.onReady.bind(this));
 		this.on('unload', this.onUnload.bind(this));
@@ -36,12 +48,213 @@ class Unifybridge extends utils.Adapter {
 		}
 
 		try {
+			await this.setObjectNotExistsAsync('cameras', {
+				type: 'channel',
+				common: { name: 'Cameras' },
+				native: {},
+			});
 			const homebridgeDir = path.join(utils.getAbsoluteInstanceDataDir(this), 'homebridge');
 			const config = createHomebridgeConfig(this.config, this.namespace);
 			this.homebridgeConfigPath = await writeHomebridgeConfig(homebridgeDir, config);
 			this.startHomebridge(homebridgeDir);
+			void this.startProtectMedia();
 		} catch (error) {
 			this.log.error(`Unable to start the HomeKit bridge: ${error.message}`);
+		}
+	}
+
+	startProtectMedia() {
+		if (this.shuttingDown || this.protectClient || this.protectConnectPromise) {
+			return this.protectConnectPromise;
+		}
+
+		this.protectConnectPromise = this.connectProtectMedia();
+		return this.protectConnectPromise;
+	}
+
+	async connectProtectMedia() {
+		this.protectConnectAbortController = new AbortController();
+		try {
+			const { ProtectClient } = await import('unifi-protect');
+			if (this.shuttingDown) {
+				return;
+			}
+
+			const client = await ProtectClient.connect({
+				host: this.config.protectHost,
+				username: this.config.protectUsername,
+				password: this.config.protectPassword,
+				verifyTls: this.config.verifyTls === true,
+				signal: this.protectConnectAbortController.signal,
+			});
+			if (this.shuttingDown) {
+				await client[Symbol.asyncDispose]();
+				return;
+			}
+
+			this.protectClient = client;
+			this.mediaAbortController = new AbortController();
+			this.protectRetryDelay = 5000;
+			const configuredInterval = Number(this.config.snapshotInterval);
+			this.snapshotIntervalMs =
+				Number.isFinite(configuredInterval) && configuredInterval >= 0 && configuredInterval <= 3600
+					? configuredInterval * 1000
+					: 60_000;
+			await this.refreshCameraDatapoints();
+			this.mediaRefreshTimer = setInterval(
+				() => {
+					void this.refreshCameraDatapoints();
+				},
+				Math.max(1000, Math.min(60_000, this.snapshotIntervalMs || 60_000)),
+			);
+			this.mediaRefreshTimer.unref();
+		} catch (error) {
+			if (!this.shuttingDown) {
+				this.log.warn(`Unable to connect to Protect for camera media datapoints: ${error.message}`);
+				this.scheduleProtectRetry();
+			}
+		} finally {
+			this.protectConnectAbortController = null;
+			this.protectConnectPromise = null;
+		}
+	}
+
+	scheduleProtectRetry() {
+		if (this.shuttingDown || this.protectRetryTimer) {
+			return;
+		}
+
+		const delay = this.protectRetryDelay;
+		this.protectRetryDelay = Math.min(this.protectRetryDelay * 2, 60_000);
+		this.protectRetryTimer = setTimeout(() => {
+			this.protectRetryTimer = null;
+			void this.startProtectMedia();
+		}, delay);
+		this.protectRetryTimer.unref();
+	}
+
+	async refreshCameraDatapoints() {
+		const client = this.protectClient;
+		if (!client || this.shuttingDown) {
+			return;
+		}
+		if (this.mediaRefreshRunning) {
+			return this.mediaRefreshPromise;
+		}
+
+		this.mediaRefreshRunning = true;
+		this.mediaRefreshPromise = this.updateCameraDatapoints(client);
+		try {
+			await this.mediaRefreshPromise;
+		} finally {
+			this.mediaRefreshRunning = false;
+			this.mediaRefreshPromise = null;
+		}
+	}
+
+	async updateCameraDatapoints(client) {
+		try {
+			const cameras = client.cameras;
+			const activeCameraIds = new Set(cameras.map(camera => camera.id));
+			for (const camera of cameras) {
+				if (this.shuttingDown) {
+					break;
+				}
+
+				const channelId = cameraChannelId(camera.id);
+				const streamId = `${channelId}.liveStream`;
+				const snapshotId = `${channelId}.snapshot`;
+				try {
+					await this.setObjectNotExistsAsync(channelId, {
+						type: 'channel',
+						common: { name: camera.name },
+						native: { protectId: camera.id },
+					});
+					await this.setObjectNotExistsAsync(streamId, {
+						type: 'state',
+						common: {
+							name: `${camera.name} live stream`,
+							type: 'string',
+							role: 'url.cam',
+							read: true,
+							write: false,
+						},
+						native: { protectId: camera.id },
+					});
+					await this.setObjectNotExistsAsync(snapshotId, {
+						type: 'state',
+						common: {
+							name: `${camera.name} snapshot`,
+							type: 'string',
+							role: 'text.url',
+							read: true,
+							write: false,
+						},
+						native: { protectId: camera.id },
+					});
+
+					const streamUrl = cameraStreamUrl(
+						this.config.protectHost,
+						client.nvr.rtspPort,
+						camera.config.channels,
+					);
+					await this.setStateAsync(streamId, streamUrl, true);
+
+					const lastSnapshotAt = this.lastSnapshotAt.get(camera.id) || 0;
+					if (this.snapshotIntervalMs === 0 || Date.now() - lastSnapshotAt < this.snapshotIntervalMs) {
+						continue;
+					}
+
+					try {
+						const snapshot = await camera.snapshot({
+							width: 640,
+							signal: this.mediaAbortController?.signal,
+						});
+						await this.setStateAsync(snapshotId, snapshotDataUrl(snapshot), true);
+						this.lastSnapshotAt.set(camera.id, Date.now());
+					} catch (error) {
+						if (!this.shuttingDown) {
+							this.log.warn(
+								`Unable to refresh snapshot for Protect camera ${camera.id}: ${error.message}`,
+							);
+						}
+					}
+				} catch (error) {
+					if (!this.shuttingDown) {
+						this.log.warn(
+							`Unable to update media datapoints for Protect camera ${camera.id}: ${error.message}`,
+						);
+					}
+				}
+			}
+			await this.removeStaleCameraChannels(activeCameraIds);
+		} catch (error) {
+			if (!this.shuttingDown) {
+				this.log.warn(`Unable to enumerate Protect cameras for media datapoints: ${error.message}`);
+			}
+		}
+	}
+
+	async removeStaleCameraChannels(activeCameraIds) {
+		const prefix = `${this.namespace}.cameras.`;
+		try {
+			const { rows } = await this.getObjectListAsync({ startkey: prefix, endkey: `${prefix}\u9999` });
+			for (const row of rows) {
+				if (
+					row.value.type !== 'channel' ||
+					!row.value.native?.protectId ||
+					activeCameraIds.has(row.value.native.protectId) ||
+					!row.id.startsWith(`${this.namespace}.`)
+				) {
+					continue;
+				}
+
+				await this.delObjectAsync(row.id.slice(this.namespace.length + 1), { recursive: true });
+			}
+		} catch (error) {
+			if (!this.shuttingDown) {
+				this.log.warn(`Unable to remove stale Protect camera datapoints: ${error.message}`);
+			}
 		}
 	}
 
@@ -143,6 +356,27 @@ class Unifybridge extends utils.Adapter {
 
 	async finishUnload(callback) {
 		try {
+			if (this.mediaRefreshTimer) {
+				clearInterval(this.mediaRefreshTimer);
+				this.mediaRefreshTimer = null;
+			}
+			if (this.protectRetryTimer) {
+				clearTimeout(this.protectRetryTimer);
+				this.protectRetryTimer = null;
+			}
+			this.protectConnectAbortController?.abort();
+			this.mediaAbortController?.abort();
+			if (this.protectConnectPromise) {
+				await this.protectConnectPromise;
+			}
+			if (this.mediaRefreshPromise) {
+				await this.mediaRefreshPromise;
+			}
+			if (this.protectClient) {
+				await this.protectClient[Symbol.asyncDispose]();
+			}
+			this.protectClient = null;
+			this.mediaAbortController = null;
 			if (this.homebridgeConfigPath) {
 				await fs.rm(this.homebridgeConfigPath, { force: true });
 				this.homebridgeConfigPath = null;

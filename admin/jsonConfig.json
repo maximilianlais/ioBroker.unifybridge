@@ -42,6 +42,19 @@
 			"lg": 6,
 			"xl": 6
 		},
+		"snapshotInterval": {
+			"type": "number",
+			"label": "Snapshot refresh interval (seconds)",
+			"help": "Set to 0 to disable automatic snapshot refresh.",
+			"min": 0,
+			"max": 3600,
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
 		"bridgeName": {
 			"type": "text",
 			"label": "Apple Home bridge name",

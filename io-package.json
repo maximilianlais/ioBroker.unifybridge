@@ -1,8 +1,12 @@
 {
 	"common": {
 		"name": "unifybridge",
-		"version": "0.0.1",
+		"version": "0.0.2",
 		"news": {
+			"0.0.2": {
+				"en": "Add separate camera live-stream and snapshot datapoints",
+				"de": "Separate Datenpunkte für Kamerastreams und Schnappschüsse hinzugefügt"
+			},
 			"0.0.1": {
 				"en": "initial release",
 				"de": "Erstveröffentlichung",
@@ -93,6 +97,7 @@
 		"protectUsername": "",
 		"protectPassword": "",
 		"verifyTls": false,
+		"snapshotInterval": 60,
 		"bridgeName": "UniFi Protect",
 		"bridgePin": "",
 		"bridgePort": 51826
@@ -117,6 +122,14 @@
 				"read": true,
 				"write": false,
 				"def": false
+			},
+			"native": {}
+		},
+		{
+			"_id": "cameras",
+			"type": "channel",
+			"common": {
+				"name": "Cameras"
 			},
 			"native": {}
 		}

@@ -1,6 +1,6 @@
 {
   "name": "iobroker.unifybridge",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Bridge UniFi Protect devices to Apple Home",
   "author": {
     "name": "maximilianlais",
@@ -26,7 +26,8 @@
   "dependencies": {
     "@iobroker/adapter-core": "^3.5.0",
     "homebridge": "^2.5.1",
-    "homebridge-unifi-protect": "^8.5.3"
+    "homebridge-unifi-protect": "^8.5.3",
+    "unifi-protect": "5.7.3"
   },
   "devDependencies": {
     "@iobroker/adapter-dev": "^2.0.0",
