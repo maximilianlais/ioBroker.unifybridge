@@ -19,8 +19,7 @@ tests.integration(path.join(__dirname, '..'), {
 			});
 
 			it('answers help and returns no QR code before configuration', async () => {
-				const send = command =>
-					new Promise(resolve => harness.sendTo('unifybridge.0', command, {}, resolve));
+				const send = command => new Promise(resolve => harness.sendTo('unifybridge.0', command, {}, resolve));
 				const help = await send('help');
 				assert.ok(help.commands.some(entry => entry.command === 'getHomekitQrCode'));
 				assert.equal(await send('getHomekitQrCode'), '');

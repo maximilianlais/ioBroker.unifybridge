@@ -1,6 +1,6 @@
 # ioBroker UniFi Protect Bridge
 
-This adapter runs a local Homebridge service managed by ioBroker and connects it to a UniFi Protect console. The Homebridge UniFi Protect plugin exposes supported Protect cameras and other devices directly to Apple Home, including live video, motion and doorbell events, and HomeKit Secure Video (where supported by the device and Apple Home setup).
+This adapter runs a native HAP-NodeJS bridge managed directly by ioBroker and connects it to a UniFi Protect console. The UniFi Protect platform implementation exposes supported Protect cameras and other devices directly to Apple Home, including live video, motion and doorbell events, and HomeKit Secure Video (where supported by the device and Apple Home setup).
 
 ## Requirements
 
@@ -9,7 +9,7 @@ This adapter runs a local Homebridge service managed by ioBroker and connects it
 - A dedicated **Local Access Only** Protect user. View permissions are sufficient for basic camera access; advanced control features may require administrator permissions.
 - An Apple Home hub and iCloud+ plan for HomeKit Secure Video recording.
 
-The adapter manages its own Homebridge process; do not install a separate Homebridge instance for this adapter. Camera streaming and recording require FFmpeg. The upstream plugin bundles FFmpeg for many supported platforms; otherwise install a compatible FFmpeg and configure it using the upstream plugin's options.
+The adapter has no separate Homebridge process. Camera streaming and recording require FFmpeg. The bundled UniFi Protect implementation resolves FFmpeg on the adapter host.
 
 ## Configuration
 
@@ -28,13 +28,13 @@ The `help` message lists the adapter's messages for scripts and AI agents.
 
 Protect uses a self-signed certificate by default. TLS verification is therefore disabled initially for compatibility with standard consoles. Enable verification when your console presents a certificate trusted by the adapter host. Without verification, a network attacker could impersonate the console; keep Protect and ioBroker on a trusted network.
 
-The adapter writes Homebridge's configuration in the ioBroker instance data directory with owner-only permissions on POSIX systems. This temporary file must contain the Protect password for the upstream plugin to authenticate and is removed when the adapter shuts down cleanly. Protect credentials are never written to adapter logs.
+The adapter stores HAP pairing and accessory persistence under the ioBroker instance data directory with restrictive POSIX permissions. Protect credentials are never written to adapter logs.
 
 ## Camera media datapoints
 
 For each discovered camera, the adapter creates `cameras.<encoded-camera-id>.liveStream` and `cameras.<encoded-camera-id>.snapshot` states. `liveStream` contains an RTSPS URL for the highest-resolution channel that is enabled for RTSP in Protect; enable RTSP for a camera in Protect before using its URL in an RTSP-compatible player. The URL is blank when no channel is available. `snapshot` contains a JPEG data URL and refreshes every 60 seconds by default; set the snapshot refresh interval to `0` to disable automatic snapshots.
 
-The streams and snapshots are available to ioBroker consumers; Apple Home camera streaming continues to be provided by the managed Homebridge plugin.
+The streams and snapshots are available to ioBroker consumers; Apple Home camera streaming and HomeKit Secure Video are served directly by the native HAP bridge.
 
 ## Supported devices and features
 

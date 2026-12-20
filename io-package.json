@@ -1,7 +1,7 @@
 {
 	"common": {
 		"name": "unifybridge",
-		"version": "0.0.4",
+		"version": "0.0.5",
 		"news": {
 			"0.0.2": {
 				"en": "Add separate camera live-stream and snapshot datapoints",
@@ -56,15 +56,8 @@
 			"uk": "Bridge UniFi Protect devices to Apple Home",
 			"zh-cn": "Bridge UniFi Protect devices to Apple Home"
 		},
-		"authors": [
-			"maximilianlais <370477353+maximilianlais@users.noreply.github.com>"
-		],
-		"keywords": [
-			"unifi",
-			"protect",
-			"homekit",
-			"camera"
-		],
+		"authors": ["maximilianlais <370477353+maximilianlais@users.noreply.github.com>"],
+		"keywords": ["unifi", "protect", "homekit", "camera"],
 		"licenseInformation": {
 			"type": "free",
 			"license": "MIT"
@@ -100,12 +93,8 @@
 			}
 		]
 	},
-	"protectedNative": [
-		"protectPassword"
-	],
-	"encryptedNative": [
-		"protectPassword"
-	],
+	"protectedNative": ["protectPassword"],
+	"encryptedNative": ["protectPassword"],
 	"native": {
 		"protectHost": "",
 		"protectUsername": "",
@@ -177,6 +166,30 @@
 			"common": {
 				"role": "text",
 				"name": "HomeKit QR code file",
+				"type": "string",
+				"read": true,
+				"write": false
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.homekitStatus",
+			"type": "state",
+			"common": {
+				"role": "text",
+				"name": "HomeKit bridge status",
+				"type": "string",
+				"read": true,
+				"write": false
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.protectStatus",
+			"type": "state",
+			"common": {
+				"role": "text",
+				"name": "Protect connection status",
 				"type": "string",
 				"read": true,
 				"write": false

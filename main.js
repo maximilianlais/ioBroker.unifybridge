@@ -1,16 +1,9 @@
 'use strict';
 
-const fs = require('node:fs/promises');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
-const readline = require('node:readline');
 const utils = require('@iobroker/adapter-core');
-const {
-	createHomebridgeConfig,
-	writeHomebridgeConfig,
-	homekitSetupUri,
-	homekitQrCode,
-} = require('./lib/homebridge-config');
+const { createHomebridgeConfig, homekitSetupUri, homekitQrCode } = require('./lib/homebridge-config');
+const { NativeHomekit } = require('./lib/native-homekit');
 const { cameraChannelId, cameraStreamUrl, snapshotDataUrl } = require('./lib/protect-media');
 
 class Unifybridge extends utils.Adapter {
@@ -20,11 +13,8 @@ class Unifybridge extends utils.Adapter {
 			name: 'unifybridge',
 		});
 
-		this.homebridgeProcess = null;
-		this.homebridgeConfigPath = null;
+		this.nativeHomekit = null;
 		this.pairingInitialization = null;
-		this.restartTimer = null;
-		this.restartDelay = 1000;
 		this.protectClient = null;
 		this.mediaAbortController = null;
 		this.protectConnectPromise = null;
@@ -53,6 +43,8 @@ class Unifybridge extends utils.Adapter {
 			['homekitSetupCode', 'HomeKit setup code'],
 			['homekitSetupUri', 'HomeKit setup URI'],
 			['homekitSetupQrCode', 'HomeKit QR code file'],
+			['homekitStatus', 'HomeKit bridge status'],
+			['protectStatus', 'Protect connection status'],
 		]) {
 			await this.setObjectNotExistsAsync(`info.${id}`, {
 				type: 'state',
@@ -77,9 +69,7 @@ class Unifybridge extends utils.Adapter {
 				common: { name: 'Cameras' },
 				native: {},
 			});
-			const homebridgeDir = path.join(utils.getAbsoluteInstanceDataDir(this), 'homebridge');
 			const config = createHomebridgeConfig(this.config, this.namespace);
-			this.homebridgeConfigPath = await writeHomebridgeConfig(homebridgeDir, config);
 
 			const setupUri = homekitSetupUri(config.bridge.pin, this.namespace);
 			const qrCode = await homekitQrCode(config.bridge.pin, this.namespace);
@@ -100,7 +90,19 @@ class Unifybridge extends utils.Adapter {
 			await this.setStateAsync('info.homekitSetupCode', config.bridge.pin, true);
 			await this.setStateAsync('info.homekitSetupUri', setupUri, true);
 			await this.setStateAsync('info.homekitSetupQrCode', qrCodeFile, true);
-			this.startHomebridge(homebridgeDir);
+			this.nativeHomekit = new NativeHomekit(this, {
+				bridgeName: config.bridge.name,
+				bridgePin: config.bridge.pin,
+				setupId: config.bridge.setupID,
+				username: config.bridge.username,
+				bridgePort: config.bridge.port,
+				protectHost: this.config.protectHost,
+				protectUsername: this.config.protectUsername,
+				protectPassword: this.config.protectPassword,
+				verifyTls: this.config.verifyTls === true,
+				storageDir: path.join(utils.getAbsoluteInstanceDataDir(this), 'hap'),
+			});
+			await this.nativeHomekit.start();
 			void this.startProtectMedia();
 		} catch (error) {
 			this.log.error(`Unable to start the HomeKit bridge: ${error.message}`);
@@ -345,100 +347,9 @@ class Unifybridge extends utils.Adapter {
 		}
 	}
 
-	startHomebridge(homebridgeDir) {
-		const packageDir = path.resolve(path.dirname(require.resolve('homebridge')), '..');
-		const executable = path.join(packageDir, 'bin', 'homebridge');
-		const pluginDir = path.resolve(__dirname, 'node_modules');
-
-		this.log.info('Starting the managed Homebridge service');
-		const child = spawn(
-			process.execPath,
-			[executable, '-U', homebridgeDir, '-P', pluginDir, '--strict-plugin-resolution'],
-			{
-				cwd: homebridgeDir,
-				stdio: ['ignore', 'pipe', 'pipe'],
-				windowsHide: true,
-			},
-		);
-		this.homebridgeProcess = child;
-
-		readline
-			.createInterface({ input: child.stdout })
-			.on('line', line => line && this.log.info(`Homebridge: ${line}`));
-		readline
-			.createInterface({ input: child.stderr })
-			.on('line', line => line && this.log.warn(`Homebridge: ${line}`));
-
-		const stableTimer = setTimeout(() => {
-			this.restartDelay = 1000;
-		}, 60_000);
-		stableTimer.unref();
-		child.once('spawn', () => {
-			void this.setStateAsync('info.connection', true, true);
-		});
-		child.once('error', error => {
-			clearTimeout(stableTimer);
-			this.log.error(`Homebridge process error: ${error.message}`);
-			this.scheduleRestart(child, homebridgeDir);
-		});
-		child.once('exit', (code, signal) => {
-			clearTimeout(stableTimer);
-			if (code !== 0 && !this.shuttingDown) {
-				this.log.warn(`Homebridge exited (code ${code ?? 'unknown'}, signal ${signal ?? 'none'})`);
-			}
-			this.scheduleRestart(child, homebridgeDir);
-		});
-	}
-
-	scheduleRestart(child, homebridgeDir) {
-		if (this.shuttingDown || this.homebridgeProcess !== child || this.restartTimer) {
-			return;
-		}
-
-		this.homebridgeProcess = null;
-		void this.setStateAsync('info.connection', false, true);
-		const delay = this.restartDelay;
-		this.restartDelay = Math.min(this.restartDelay * 2, 60_000);
-		this.log.warn(`Restarting Homebridge in ${delay / 1000} seconds`);
-		this.restartTimer = setTimeout(() => {
-			this.restartTimer = null;
-			if (!this.shuttingDown) {
-				this.startHomebridge(homebridgeDir);
-			}
-		}, delay);
-		this.restartTimer.unref();
-	}
-
 	onUnload(callback) {
 		this.shuttingDown = true;
-		if (this.restartTimer) {
-			clearTimeout(this.restartTimer);
-			this.restartTimer = null;
-		}
-
-		const child = this.homebridgeProcess;
-		this.homebridgeProcess = null;
-		if (!child || child.exitCode !== null || child.signalCode !== null) {
-			void this.finishUnload(callback);
-			return;
-		}
-
-		let finished = false;
-		const finish = async () => {
-			if (finished) {
-				return;
-			}
-			finished = true;
-			clearTimeout(killTimer);
-			await this.finishUnload(callback);
-		};
-		const killTimer = setTimeout(() => {
-			child.kill('SIGKILL');
-			finish();
-		}, 5000);
-		killTimer.unref();
-		child.once('exit', finish);
-		child.kill('SIGTERM');
+		void this.finishUnload(callback);
 	}
 
 	async finishUnload(callback) {
@@ -464,12 +375,12 @@ class Unifybridge extends utils.Adapter {
 			}
 			this.protectClient = null;
 			this.mediaAbortController = null;
-			if (this.homebridgeConfigPath) {
-				await fs.rm(this.homebridgeConfigPath, { force: true });
-				this.homebridgeConfigPath = null;
+			if (this.nativeHomekit) {
+				await this.nativeHomekit.stop();
+				this.nativeHomekit = null;
 			}
 		} catch (error) {
-			this.log.warn(`Unable to remove the temporary Homebridge credentials file: ${error.message}`);
+			this.log.warn(`Unable to stop the native HomeKit runtime cleanly: ${error.message}`);
 		} finally {
 			callback();
 		}

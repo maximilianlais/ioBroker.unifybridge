@@ -1,6 +1,6 @@
 # ioBroker-UniFi-Protect-Bridge
 
-Dieser Adapter startet einen lokalen Homebridge-Dienst, der von ioBroker verwaltet wird, und verbindet ihn mit einer UniFi-Protect-Konsole. Das Homebridge-UniFi-Protect-Plugin stellt unterstützte Protect-Kameras und andere Geräte direkt in Apple Home bereit, einschließlich Livestream, Bewegungs- und Türklingelereignissen sowie HomeKit Secure Video, soweit Gerät und Apple-Home-Konfiguration dies unterstützen.
+Dieser Adapter startet direkt eine native HAP-NodeJS-Bridge, die von ioBroker verwaltet wird, und verbindet sie mit einer UniFi-Protect-Konsole. Die UniFi-Protect-Plattform stellt unterstützte Protect-Kameras und andere Geräte direkt in Apple Home bereit, einschließlich Livestream, Bewegungs- und Türklingelereignissen sowie HomeKit Secure Video, soweit Gerät und Apple-Home-Konfiguration dies unterstützen.
 
 ## Voraussetzungen
 
@@ -9,7 +9,7 @@ Dieser Adapter startet einen lokalen Homebridge-Dienst, der von ioBroker verwalt
 - Ein eigener Protect-Benutzer mit ausschließlich lokalem Zugriff. Für den einfachen Kamerazugriff reichen Leserechte; erweiterte Steuerungsfunktionen können Administratorrechte benötigen.
 - Ein Apple-Home-Hub und ein iCloud+-Tarif für die Aufzeichnung mit HomeKit Secure Video.
 
-Der Adapter verwaltet seinen eigenen Homebridge-Prozess; für diesen Adapter darf keine separate Homebridge-Instanz installiert werden. Für Kamerastreams und Aufzeichnungen wird FFmpeg benötigt. Das Upstream-Plugin enthält FFmpeg für viele unterstützte Plattformen; andernfalls ist ein kompatibles FFmpeg zu installieren und über die Optionen des Upstream-Plugins einzurichten.
+Der Adapter startet keinen eigenen Homebridge-Prozess. Für Kamerastreams und Aufzeichnungen wird FFmpeg benötigt. Die gebündelte UniFi-Protect-Implementierung ermittelt FFmpeg auf dem Adapter-Host.
 
 ## Konfiguration
 
@@ -28,13 +28,13 @@ Die Nachricht `help` listet die Adapter-Nachrichten für Skripte und KI-Agenten 
 
 Protect verwendet standardmäßig ein selbstsigniertes Zertifikat. Daher ist die TLS-Prüfung zunächst aus Kompatibilitätsgründen deaktiviert. Aktivieren Sie die Prüfung, wenn die Konsole ein vom ioBroker-System als vertrauenswürdig erkanntes Zertifikat verwendet. Ohne Prüfung könnte ein Angreifer die Konsole in einem lokalen Netzwerk simulieren; betreiben Sie Protect und ioBroker daher in einem vertrauenswürdigen Netzwerk.
 
-Der Adapter schreibt die Homebridge-Konfiguration in das Datenverzeichnis der ioBroker-Instanz. Unter POSIX-Systemen sind Zugriffsrechte ausschließlich für den Eigentümer gesetzt. Die Datei enthält vorübergehend das Protect-Passwort für die Authentifizierung des Upstream-Plugins und wird beim sauberen Anhalten entfernt. Protect-Zugangsdaten werden nicht in Adapter-Logs geschrieben.
+Der Adapter speichert HAP-Kopplungsdaten und Zubehörpersistenz im Datenverzeichnis der ioBroker-Instanz mit eingeschränkten POSIX-Rechten. Protect-Zugangsdaten werden nicht in Adapter-Logs geschrieben.
 
 ## Kameradatenpunkte
 
 Für jede erkannte Kamera erstellt der Adapter die Datenpunkte `cameras.<codierte-kamera-id>.liveStream` und `cameras.<codierte-kamera-id>.snapshot`. `liveStream` enthält die RTSPS-URL des höchstauflösenden in Protect für RTSP aktivierten Kanals; RTSP muss für eine Kamera in Protect aktiviert sein, bevor die URL in einem RTSPS-kompatiblen Player verwendet wird. Ist kein Kanal verfügbar, bleibt die URL leer. `snapshot` enthält ein JPEG-Data-URL-Bild und wird standardmäßig alle 60 Sekunden aktualisiert; mit dem Intervall `0` werden automatische Snapshots deaktiviert.
 
-Die Streams und Snapshots stehen ioBroker-Clients zur Verfügung. Apple-Home-Kamerastreaming wird weiterhin durch das verwaltete Homebridge-Plugin bereitgestellt.
+Die Streams und Snapshots stehen ioBroker-Clients zur Verfügung. Apple-Home-Kamerastreaming und HomeKit Secure Video werden direkt durch die native HAP-Bridge bereitgestellt.
 
 ## Unterstützte Geräte und Funktionen
 

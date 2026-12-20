@@ -26,6 +26,11 @@ const validSettings = {
 };
 
 describe('Homebridge configuration', () => {
+	it('does not depend on a separate Homebridge process', () => {
+		assert.equal(Object.prototype.hasOwnProperty.call(require('./package.json').dependencies, 'homebridge'), false);
+		assert.equal(require('./package.json').dependencies['@homebridge/hap-nodejs'] !== undefined, true);
+	});
+
 	it('marks the Protect password as both protected and encrypted in ioBroker', () => {
 		assert.ok(ioPackage.protectedNative.includes('protectPassword'));
 		assert.ok(ioPackage.encryptedNative.includes('protectPassword'));
@@ -108,11 +113,17 @@ describe('Homebridge configuration', () => {
 	it('writes credentials only to a private Homebridge config file', async () => {
 		const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'unifybridge-'));
 		try {
-			const configPath = await writeHomebridgeConfig(directory, createHomebridgeConfig(validSettings, 'unifybridge.0'));
+			const configPath = await writeHomebridgeConfig(
+				directory,
+				createHomebridgeConfig(validSettings, 'unifybridge.0'),
+			);
 			const file = await fs.stat(configPath);
 			const dir = await fs.stat(directory);
 
-			assert.equal(JSON.parse(await fs.readFile(configPath, 'utf8')).platforms[0].controllers[0].password, 'local-password');
+			assert.equal(
+				JSON.parse(await fs.readFile(configPath, 'utf8')).platforms[0].controllers[0].password,
+				'local-password',
+			);
 			if (process.platform !== 'win32') {
 				assert.equal(file.mode & 0o777, 0o600);
 				assert.equal(dir.mode & 0o777, 0o700);
