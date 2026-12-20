@@ -1,0 +1,137 @@
+{
+	"common": {
+		"name": "unifybridge",
+		"version": "0.0.2",
+		"news": {
+			"0.0.2": {
+				"en": "Add separate camera live-stream and snapshot datapoints",
+				"de": "Separate Datenpunkte für Kamerastreams und Schnappschüsse hinzugefügt"
+			},
+			"0.0.1": {
+				"en": "initial release",
+				"de": "Erstveröffentlichung",
+				"ru": "Начальная версия",
+				"pt": "lançamento inicial",
+				"nl": "Eerste uitgave",
+				"fr": "Première version",
+				"it": "Versione iniziale",
+				"es": "Versión inicial",
+				"pl": "Pierwsze wydanie",
+				"uk": "Початкова версія",
+				"zh-cn": "首次出版"
+			}
+		},
+		"titleLang": {
+			"en": "UniFi Protect Bridge",
+			"de": "UniFi Protect Bridge",
+			"ru": "UniFi Protect Bridge",
+			"pt": "UniFi Protect Bridge",
+			"nl": "UniFi Protect Bridge",
+			"fr": "UniFi Protect Bridge",
+			"it": "UniFi Protect Bridge",
+			"es": "UniFi Protect Bridge",
+			"pl": "UniFi Protect Bridge",
+			"uk": "UniFi Protect Bridge",
+			"zh-cn": "UniFi Protect Bridge"
+		},
+		"desc": {
+			"en": "Bridge UniFi Protect devices to Apple Home",
+			"de": "Bridge UniFi Protect devices to Apple Home",
+			"ru": "Bridge UniFi Protect devices to Apple Home",
+			"pt": "Bridge UniFi Protect devices to Apple Home",
+			"nl": "Bridge UniFi Protect devices to Apple Home",
+			"fr": "Bridge UniFi Protect devices to Apple Home",
+			"it": "Bridge UniFi Protect devices to Apple Home",
+			"es": "Bridge UniFi Protect devices to Apple Home",
+			"pl": "Bridge UniFi Protect devices to Apple Home",
+			"uk": "Bridge UniFi Protect devices to Apple Home",
+			"zh-cn": "Bridge UniFi Protect devices to Apple Home"
+		},
+		"authors": [
+			"maximilianlais <370477353+maximilianlais@users.noreply.github.com>"
+		],
+		"keywords": [
+			"unifi",
+			"protect",
+			"homekit",
+			"camera"
+		],
+		"licenseInformation": {
+			"type": "free",
+			"license": "MIT"
+		},
+		"platform": "Javascript/Node.js",
+		"icon": "unifybridge.png",
+		"enabled": true,
+		"extIcon": "https://raw.githubusercontent.com/maximilianlais/ioBroker.unifybridge/main/admin/unifybridge.png",
+		"readme": "https://github.com/maximilianlais/ioBroker.unifybridge/blob/main/README.md",
+		"loglevel": "info",
+		"tier": 3,
+		"mode": "daemon",
+		"type": "iot-systems",
+		"compact": true,
+		"connectionType": "local",
+		"dataSource": "push",
+		"adminUI": {
+			"config": "json"
+		},
+		"dependencies": [
+			{
+				"js-controller": ">=6.0.11"
+			}
+		],
+		"globalDependencies": [
+			{
+				"admin": ">=7.6.20"
+			}
+		]
+	},
+	"protectedNative": [
+		"protectPassword"
+	],
+	"encryptedNative": [
+		"protectPassword"
+	],
+	"native": {
+		"protectHost": "",
+		"protectUsername": "",
+		"protectPassword": "",
+		"verifyTls": false,
+		"snapshotInterval": 60,
+		"bridgeName": "UniFi Protect",
+		"bridgePin": "",
+		"bridgePort": 51826
+	},
+	"objects": [],
+	"instanceObjects": [
+		{
+			"_id": "info",
+			"type": "channel",
+			"common": {
+				"name": "Information"
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.connection",
+			"type": "state",
+			"common": {
+				"role": "indicator.connected",
+				"name": "Device or service connected",
+				"type": "boolean",
+				"read": true,
+				"write": false,
+				"def": false
+			},
+			"native": {}
+		},
+		{
+			"_id": "cameras",
+			"type": "channel",
+			"common": {
+				"name": "Cameras"
+			},
+			"native": {}
+		}
+	]
+}

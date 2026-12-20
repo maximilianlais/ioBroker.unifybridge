@@ -1,0 +1,10 @@
+{
+	"unifybridge adapter settings": "Einstellungen für UniFi Protect und Apple Home",
+	"Protect host or IP address": "Protect-Hostname oder IP-Adresse",
+	"Protect local username": "Lokaler Protect-Benutzername",
+	"Protect local password": "Lokales Protect-Passwort",
+	"Verify TLS certificates": "TLS-Zertifikate überprüfen",
+	"Apple Home bridge name": "Name der Apple-Home-Bridge",
+	"Apple Home setup code": "Apple-Home-Kopplungscode",
+	"Apple Home bridge port": "Port der Apple-Home-Bridge"
+}
