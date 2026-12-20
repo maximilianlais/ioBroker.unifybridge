@@ -68,7 +68,7 @@
 		"bridgePin": {
 			"type": "text",
 			"label": "Apple Home setup code",
-			"help": "Set a unique code in the format 123-45-678. Do not use a shared default.",
+			"help": "Optional. Leave empty to generate and store a unique code automatically.",
 			"newLine": true,
 			"xs": 12,
 			"sm": 12,

@@ -17,10 +17,10 @@ In the adapter instance settings, enter:
 
 - The Protect hostname or IP address (without `https://` or a path).
 - The username and password of the dedicated local Protect account.
-- The HomeKit bridge name, pairing code, and port.
+- The HomeKit bridge name, optional pairing code, and port.
 - Whether to verify the Protect TLS certificate.
 
-Choose a unique pairing code in the format `123-45-678`; the adapter will not start the bridge without one. Add the bridge to Apple Home using the pairing code shown in the adapter log.
+Leave the pairing code empty to generate a stable, instance-specific code automatically. The code and setup URI are published as `info.homekitSetupCode` and `info.homekitSetupUri`; a PNG QR code is available at `/files/unifybridge.<instance>/homekit-qr.png`. You can also enter your own unique code in the format `123-45-678`. Add the bridge to Apple Home using the code or QR code.
 
 Protect uses a self-signed certificate by default. TLS verification is therefore disabled initially for compatibility with standard consoles. Enable verification when your console presents a certificate trusted by the adapter host. Without verification, a network attacker could impersonate the console; keep Protect and ioBroker on a trusted network.
 

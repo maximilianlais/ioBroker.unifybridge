@@ -5,7 +5,16 @@
 		"news": {
 			"0.0.2": {
 				"en": "Add separate camera live-stream and snapshot datapoints",
-				"de": "Separate Datenpunkte für Kamerastreams und Schnappschüsse hinzugefügt"
+				"de": "Separate Datenpunkte für Kamerastreams und Schnappschüsse hinzugefügt",
+				"ru": "Add separate camera live-stream and snapshot datapoints",
+				"pt": "Add separate camera live-stream and snapshot datapoints",
+				"nl": "Add separate camera live-stream and snapshot datapoints",
+				"fr": "Add separate camera live-stream and snapshot datapoints",
+				"it": "Add separate camera live-stream and snapshot datapoints",
+				"es": "Add separate camera live-stream and snapshot datapoints",
+				"pl": "Add separate camera live-stream and snapshot datapoints",
+				"uk": "Add separate camera live-stream and snapshot datapoints",
+				"zh-cn": "Add separate camera live-stream and snapshot datapoints"
 			},
 			"0.0.1": {
 				"en": "initial release",
@@ -130,6 +139,42 @@
 			"type": "channel",
 			"common": {
 				"name": "Cameras"
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.homekitSetupCode",
+			"type": "state",
+			"common": {
+				"role": "text",
+				"name": "HomeKit setup code",
+				"type": "string",
+				"read": true,
+				"write": false
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.homekitSetupUri",
+			"type": "state",
+			"common": {
+				"role": "text",
+				"name": "HomeKit setup URI",
+				"type": "string",
+				"read": true,
+				"write": false
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.homekitSetupQrCode",
+			"type": "state",
+			"common": {
+				"role": "text",
+				"name": "HomeKit QR code file",
+				"type": "string",
+				"read": true,
+				"write": false
 			},
 			"native": {}
 		}

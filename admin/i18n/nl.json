@@ -1,5 +1,13 @@
 {
-	"unifybridge adapter settings": "Adapterinstellingen voor unifybridge",
+	"Apple Home bridge name": "Apple Home bridge name",
+	"Apple Home bridge port": "Apple Home bridge port",
+	"Apple Home setup code": "Apple Home setup code",
+	"Optional. Leave empty to generate and store a unique code automatically.": "Optioneel. Laat leeg om automatisch een unieke code te genereren en op te slaan.",
+	"Protect host or IP address": "Protect host or IP address",
+	"Protect local password": "Protect local password",
+	"Protect local username": "Protect local username",
+	"Verify TLS certificates": "Verify TLS certificates",
 	"option1": "option1",
-	"option2": "option2"
+	"option2": "option2",
+	"unifybridge adapter settings": "Adapterinstellingen voor unifybridge"
 }

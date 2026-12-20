@@ -27,6 +27,7 @@
     "@iobroker/adapter-core": "^3.5.0",
     "homebridge": "^2.5.1",
     "homebridge-unifi-protect": "^8.5.3",
+    "qrcode": "^1.5.4",
     "unifi-protect": "5.7.3"
   },
   "devDependencies": {

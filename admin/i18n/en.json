@@ -6,5 +6,6 @@
 	"Verify TLS certificates": "Verify TLS certificates",
 	"Apple Home bridge name": "Apple Home bridge name",
 	"Apple Home setup code": "Apple Home setup code",
+	"Optional. Leave empty to generate and store a unique code automatically.": "Optional. Leave empty to generate and store a unique code automatically.",
 	"Apple Home bridge port": "Apple Home bridge port"
 }

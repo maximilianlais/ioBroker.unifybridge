@@ -4,7 +4,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { bridgeUsername, createHomebridgeConfig, writeHomebridgeConfig } = require('./lib/homebridge-config');
+const {
+	bridgeUsername,
+	bridgePin,
+	homekitSetupUri,
+	homekitQrCode,
+	createHomebridgeConfig,
+	writeHomebridgeConfig,
+} = require('./lib/homebridge-config');
 const ioPackage = require('./io-package.json');
 
 const validSettings = {
@@ -39,6 +46,24 @@ describe('Homebridge configuration', () => {
 		assert.equal(bridgeUsername('unifybridge.0'), bridgeUsername('unifybridge.0'));
 		assert.equal(mac.length, 6);
 		assert.equal(mac[0] & 3, 2);
+	});
+
+	it('generates a stable unique pairing code and setup URI when the code is empty', () => {
+		const settings = { ...validSettings, bridgePin: '' };
+		const first = createHomebridgeConfig(settings, 'unifybridge.0');
+		const second = createHomebridgeConfig(settings, 'unifybridge.0');
+
+		assert.equal(first.bridge.pin, second.bridge.pin);
+		assert.match(first.bridge.pin, /^\d{3}-\d{2}-\d{3}$/);
+		assert.ok(!/^(.)\1{7}$/.test(first.bridge.pin.replaceAll('-', '')));
+		assert.equal(bridgePin('unifybridge.0'), first.bridge.pin);
+		assert.match(homekitSetupUri(first.bridge.pin, 'unifybridge.0'), /^X-HM:\/\/[0-9A-Z]{13}$/);
+	});
+
+	it('generates a PNG QR code for the HomeKit setup URI', async () => {
+		const qrCode = await homekitQrCode(validSettings.bridgePin, 'unifybridge.0');
+		assert.ok(Buffer.isBuffer(qrCode));
+		assert.equal(qrCode.subarray(1, 4).toString('ascii'), 'PNG');
 	});
 
 	it('rejects invalid controller addresses, missing credentials, ports, and pairing codes', () => {

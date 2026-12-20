@@ -5,7 +5,12 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const utils = require('@iobroker/adapter-core');
-const { createHomebridgeConfig, writeHomebridgeConfig } = require('./lib/homebridge-config');
+const {
+	createHomebridgeConfig,
+	writeHomebridgeConfig,
+	homekitSetupUri,
+	homekitQrCode,
+} = require('./lib/homebridge-config');
 const { cameraChannelId, cameraStreamUrl, snapshotDataUrl } = require('./lib/protect-media');
 
 class Unifybridge extends utils.Adapter {
@@ -56,6 +61,14 @@ class Unifybridge extends utils.Adapter {
 			const homebridgeDir = path.join(utils.getAbsoluteInstanceDataDir(this), 'homebridge');
 			const config = createHomebridgeConfig(this.config, this.namespace);
 			this.homebridgeConfigPath = await writeHomebridgeConfig(homebridgeDir, config);
+
+			const setupUri = homekitSetupUri(config.bridge.pin, this.namespace);
+			const qrCode = await homekitQrCode(config.bridge.pin, this.namespace);
+			await this.writeFileAsync(this.namespace, 'homekit-qr.png', qrCode);
+			await this.setStateAsync('info.homekitSetupCode', config.bridge.pin, true);
+			await this.setStateAsync('info.homekitSetupUri', setupUri, true);
+			await this.setStateAsync('info.homekitSetupQrCode', `/files/${this.namespace}/homekit-qr.png`, true);
+			this.log.info(`Generated HomeKit setup code: ${config.bridge.pin}`);
 			this.startHomebridge(homebridgeDir);
 			void this.startProtectMedia();
 		} catch (error) {
