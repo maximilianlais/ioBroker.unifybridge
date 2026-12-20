@@ -1,0 +1,61 @@
+{
+  "name": "iobroker.unifybridge",
+  "version": "0.0.1",
+  "description": "Bridge UniFi Protect devices to Apple Home",
+  "author": {
+    "name": "maximilianlais",
+    "email": "370477353+maximilianlais@users.noreply.github.com"
+  },
+  "contributors": [],
+  "homepage": "https://github.com/maximilianlais/ioBroker.unifybridge",
+  "license": "MIT",
+  "keywords": [
+    "ioBroker",
+    "unifi",
+    "protect",
+    "homekit",
+    "camera"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maximilianlais/ioBroker.unifybridge.git"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.5.0"
+  },
+  "devDependencies": {
+    "@iobroker/adapter-dev": "^2.0.0",
+    "@iobroker/eslint-config": "^2.3.4",
+    "@iobroker/testing": "^6.3.6",
+    "@tsconfig/node22": "^22.0.8",
+    "@types/iobroker": "npm:@iobroker/types@^8.0.2",
+    "@types/node": "^22.20.8",
+    "typescript": "~5.9.3"
+  },
+  "main": "main.js",
+  "files": [
+    "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
+    "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
+    "lib/",
+    "www/",
+    "io-package.json",
+    "LICENSE",
+    "main.js"
+  ],
+  "scripts": {
+    "test:unit": "mocha --config test/mocharc.custom.json \"{!(node_modules|test)/**/*.test.js,*.test.js,test/**/test!(PackageFiles|Startup).js}\"",
+    "test:package": "mocha test/package --exit",
+    "test:integration": "mocha test/integration --exit",
+    "test": "npm run test:unit && npm run test:package",
+    "check": "tsc --noEmit -p tsconfig.check.json",
+    "lint": "eslint -c eslint.config.mjs .",
+    "translate": "translate-adapter"
+  },
+  "bugs": {
+    "url": "https://github.com/maximilianlais/ioBroker.unifybridge/issues"
+  },
+  "readmeFilename": "README.md"
+}
