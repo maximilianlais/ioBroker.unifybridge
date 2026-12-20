@@ -1,4 +1,8 @@
 {
+	"Settings": "设置",
+	"Apple Home pairing": "Apple Home 配对",
+	"Set your own unique code; the automatically generated code is predictable.": "请设置自己的唯一配对码；自动生成的配对码可以被预测。",
+	"Save the settings and start the adapter to display the pairing code and QR code.": "保存设置并启动适配器，即可显示配对码和二维码。",
 	"Apple Home bridge name": "Apple Home bridge name",
 	"Apple Home bridge port": "Apple Home bridge port",
 	"Apple Home setup code": "Apple Home setup code",

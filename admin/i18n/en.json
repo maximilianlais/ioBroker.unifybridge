@@ -1,5 +1,9 @@
 {
 	"unifybridge adapter settings": "UniFi Protect and Apple Home settings",
+	"Settings": "Settings",
+	"Apple Home pairing": "Apple Home pairing",
+	"Set your own unique code; the automatically generated code is predictable.": "Set your own unique code; the automatically generated code is predictable.",
+	"Save the settings and start the adapter to display the pairing code and QR code.": "Save the settings and start the adapter to display the pairing code and QR code.",
 	"Protect host or IP address": "Protect host or IP address",
 	"Protect local username": "Protect local username",
 	"Protect local password": "Protect local password",

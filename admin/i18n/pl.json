@@ -1,4 +1,8 @@
 {
+	"Settings": "Ustawienia",
+	"Apple Home pairing": "Parowanie z Apple Home",
+	"Set your own unique code; the automatically generated code is predictable.": "Ustaw własny unikalny kod; automatycznie wygenerowany kod jest przewidywalny.",
+	"Save the settings and start the adapter to display the pairing code and QR code.": "Zapisz ustawienia i uruchom adapter, aby wyświetlić kod parowania i kod QR.",
 	"Apple Home bridge name": "Apple Home bridge name",
 	"Apple Home bridge port": "Apple Home bridge port",
 	"Apple Home setup code": "Apple Home setup code",

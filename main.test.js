@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { Accessory, Categories } = require('@homebridge/hap-nodejs');
 const {
 	bridgeUsername,
 	bridgePin,
@@ -64,6 +65,17 @@ describe('Homebridge configuration', () => {
 		const qrCode = await homekitQrCode(validSettings.bridgePin, 'unifybridge.0');
 		assert.ok(Buffer.isBuffer(qrCode));
 		assert.equal(qrCode.subarray(1, 4).toString('ascii'), 'PNG');
+	});
+
+	it('uses the same setup ID and URI as the Homebridge accessory', () => {
+		const config = createHomebridgeConfig(validSettings, 'unifybridge.0');
+		const accessory = new Accessory('Test bridge', '00000000-0000-4000-8000-000000000001');
+		Object.assign(accessory, {
+			_accessoryInfo: { pincode: config.bridge.pin, category: Categories.BRIDGE },
+			_setupID: config.bridge.setupID,
+		});
+
+		assert.equal(homekitSetupUri(config.bridge.pin, 'unifybridge.0'), accessory.setupURI());
 	});
 
 	it('rejects invalid controller addresses, missing credentials, ports, and pairing codes', () => {

@@ -20,7 +20,11 @@ In den Adapter-Einstellungen sind einzugeben:
 - Der Name der HomeKit-Bridge, optional der Kopplungscode und der Port.
 - Ob Protect-TLS-Zertifikate geprüft werden sollen.
 
-Wenn das Feld für den Kopplungscode leer bleibt, erzeugt der Adapter einen stabilen, instanzspezifischen Code automatisch. Der Code und die Setup-URI werden in `info.homekitSetupCode` und `info.homekitSetupUri` veröffentlicht. Der PNG-QR-Code ist unter `/files/unifybridge.<instanz>/homekit-qr.png` verfügbar. Alternativ kann ein eigener eindeutiger Code im Format `123-45-678` eingetragen werden. Die Bridge wird in Apple Home mit dem Code oder QR-Code hinzugefügt.
+Wenn das Feld für den Kopplungscode leer bleibt, erzeugt der Adapter einen stabilen, instanzspezifischen Code automatisch. Speichere die Einstellungen und starte den Adapter. Im Reiter **Apple-Home-Kopplung** werden anschließend Code und QR-Code angezeigt. Der Code und die Setup-URI werden auch in `info.homekitSetupCode` und `info.homekitSetupUri` veröffentlicht. Der PNG-QR-Code ist unter `/files/unifybridge.<instanz>/homekit-qr.png` verfügbar. Alternativ kann ein eigener eindeutiger Code im Format `123-45-678` eingetragen werden. Die Bridge wird in Apple Home mit dem Code oder QR-Code hinzugefügt.
+
+Der automatische Code wird aus dem Instanznamen abgeleitet und ist auch installationsübergreifend vorhersehbar. Lege stattdessen einen eigenen eindeutigen Code fest.
+
+Die Nachricht `help` listet die Adapter-Nachrichten für Skripte und KI-Agenten auf.
 
 Protect verwendet standardmäßig ein selbstsigniertes Zertifikat. Daher ist die TLS-Prüfung zunächst aus Kompatibilitätsgründen deaktiviert. Aktivieren Sie die Prüfung, wenn die Konsole ein vom ioBroker-System als vertrauenswürdig erkanntes Zertifikat verwendet. Ohne Prüfung könnte ein Angreifer die Konsole in einem lokalen Netzwerk simulieren; betreiben Sie Protect und ioBroker daher in einem vertrauenswürdigen Netzwerk.
 

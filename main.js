@@ -22,6 +22,7 @@ class Unifybridge extends utils.Adapter {
 
 		this.homebridgeProcess = null;
 		this.homebridgeConfigPath = null;
+		this.pairingInitialization = null;
 		this.restartTimer = null;
 		this.restartDelay = 1000;
 		this.protectClient = null;
@@ -36,12 +37,30 @@ class Unifybridge extends utils.Adapter {
 		this.mediaRefreshRunning = false;
 		this.mediaRefreshPromise = null;
 		this.shuttingDown = false;
-		this.on('ready', this.onReady.bind(this));
+		this.on('ready', () => {
+			this.pairingInitialization = this.onReady();
+			void this.pairingInitialization.catch(error =>
+				this.log.error(`Unable to initialize the adapter: ${error.message}`),
+			);
+		});
 		this.on('unload', this.onUnload.bind(this));
+		this.on('message', this.onMessage.bind(this));
 	}
 
 	async onReady() {
 		await this.setStateAsync('info.connection', false, true);
+		for (const [id, name] of [
+			['homekitSetupCode', 'HomeKit setup code'],
+			['homekitSetupUri', 'HomeKit setup URI'],
+			['homekitSetupQrCode', 'HomeKit QR code file'],
+		]) {
+			await this.setObjectNotExistsAsync(`info.${id}`, {
+				type: 'state',
+				common: { name, role: 'text', type: 'string', read: true, write: false },
+				native: {},
+			});
+			await this.setStateChangedAsync(`info.${id}`, '', true);
+		}
 
 		if (
 			['protectHost', 'protectUsername', 'protectPassword'].some(
@@ -68,12 +87,54 @@ class Unifybridge extends utils.Adapter {
 			await this.setStateAsync('info.homekitSetupCode', config.bridge.pin, true);
 			await this.setStateAsync('info.homekitSetupUri', setupUri, true);
 			await this.setStateAsync('info.homekitSetupQrCode', `/files/${this.namespace}/homekit-qr.png`, true);
-			this.log.info(`Generated HomeKit setup code: ${config.bridge.pin}`);
 			this.startHomebridge(homebridgeDir);
 			void this.startProtectMedia();
 		} catch (error) {
 			this.log.error(`Unable to start the HomeKit bridge: ${error.message}`);
 		}
+	}
+
+	/**
+	 * @param {ioBroker.Message} message Incoming adapter message
+	 */
+	async onMessage(message) {
+		if (!message?.callback) {
+			return;
+		}
+		if (message.command === 'help') {
+			this.sendTo(
+				message.from,
+				message.command,
+				{
+					help:
+						'Bridges UniFi Protect devices to Apple Home.\nCommands (sendTo unifybridge.0):\n' +
+						'- help {}: returns this description and the command list.\n' +
+						'- getHomekitQrCode: for the settings, not for agents.',
+					commands: [
+						{ command: 'help', write: false },
+						{ command: 'getHomekitQrCode', write: false },
+					],
+				},
+				message.callback,
+			);
+			return;
+		}
+		if (message.command === 'getHomekitQrCode') {
+			try {
+				await this.pairingInitialization;
+				const state = await this.getStateAsync('info.homekitSetupCode');
+				const image =
+					typeof state?.val === 'string' && state.val
+						? `data:image/png;base64,${(await homekitQrCode(state.val, this.namespace)).toString('base64')}`
+						: '';
+				this.sendTo(message.from, message.command, image, message.callback);
+			} catch (error) {
+				this.log.error(`Unable to generate the HomeKit QR code: ${error.message}`);
+				this.sendTo(message.from, message.command, '', message.callback);
+			}
+			return;
+		}
+		this.sendTo(message.from, message.command, { error: `Unknown command: ${message.command}` }, message.callback);
 	}
 
 	startProtectMedia() {
