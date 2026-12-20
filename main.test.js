@@ -1,27 +1,73 @@
 'use strict';
 
-/**
- * This is a dummy JavaScript test file using mocha and the assert module of Node.js
- *
- * It's automatically excluded from npm and its build output is excluded from both git and npm.
- * It is advised to test all your modules with accompanying *.test.js-files
- */
-
 const assert = require('node:assert/strict');
-// const { functionToTest } = require("./moduleToTest");
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { bridgeUsername, createHomebridgeConfig, writeHomebridgeConfig } = require('./lib/homebridge-config');
+const ioPackage = require('./io-package.json');
 
-describe('module to test => function to test', () => {
-	// initializing logic
-	const expected = 5;
+const validSettings = {
+	protectHost: '192.168.1.1',
+	protectUsername: 'homebridge',
+	protectPassword: 'local-password',
+	verifyTls: false,
+	bridgeName: 'Protect cameras',
+	bridgePin: '482-17-639',
+	bridgePort: 51826,
+};
 
-	it(`should return ${expected}`, () => {
-		const result = 5;
-		// assign result a value from functionToTest
-		assert.equal(result, expected);
-		// compare objects and arrays with assert.deepEqual(),
-		// check promises with `await assert.rejects()` or `await assert.doesNotReject()`
+describe('Homebridge configuration', () => {
+	it('marks the Protect password as both protected and encrypted in ioBroker', () => {
+		assert.ok(ioPackage.protectedNative.includes('protectPassword'));
+		assert.ok(ioPackage.encryptedNative.includes('protectPassword'));
 	});
-	// ... more tests => it
-});
 
-// ... more test suites => describe
+	it('creates a Protect platform and a stable locally administered bridge identity', () => {
+		const config = createHomebridgeConfig(validSettings, 'unifybridge.0');
+		const platform = config.platforms[0];
+		const mac = config.bridge.username.split(':').map(byte => Number.parseInt(byte, 16));
+
+		assert.equal(platform.platform, 'UniFi Protect');
+		assert.deepEqual(platform.controllers[0], {
+			address: validSettings.protectHost,
+			username: validSettings.protectUsername,
+			password: validSettings.protectPassword,
+			verifyTls: false,
+		});
+		assert.equal(config.bridge.username, bridgeUsername('unifybridge.0'));
+		assert.equal(bridgeUsername('unifybridge.0'), bridgeUsername('unifybridge.0'));
+		assert.equal(mac.length, 6);
+		assert.equal(mac[0] & 3, 2);
+	});
+
+	it('rejects invalid controller addresses, missing credentials, ports, and pairing codes', () => {
+		for (const [key, value] of [
+			['protectHost', 'https://192.168.1.1'],
+			['protectUsername', ''],
+			['protectPassword', ''],
+			['bridgePort', 80],
+			['bridgePin', '12345678'],
+			['bridgePin', '111-11-111'],
+		]) {
+			assert.throws(() => createHomebridgeConfig({ ...validSettings, [key]: value }, 'unifybridge.0'));
+		}
+	});
+
+	it('writes credentials only to a private Homebridge config file', async () => {
+		const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'unifybridge-'));
+		try {
+			const configPath = await writeHomebridgeConfig(directory, createHomebridgeConfig(validSettings, 'unifybridge.0'));
+			const file = await fs.stat(configPath);
+			const dir = await fs.stat(directory);
+
+			assert.equal(JSON.parse(await fs.readFile(configPath, 'utf8')).platforms[0].controllers[0].password, 'local-password');
+			if (process.platform !== 'win32') {
+				assert.equal(file.mode & 0o777, 0o600);
+				assert.equal(dir.mode & 0o777, 0o700);
+			}
+		} finally {
+			await fs.rm(directory, { recursive: true, force: true });
+		}
+	});
+});

@@ -82,9 +82,20 @@
 			}
 		]
 	},
+	"protectedNative": [
+		"protectPassword"
+	],
+	"encryptedNative": [
+		"protectPassword"
+	],
 	"native": {
-		"option1": true,
-		"option2": "42"
+		"protectHost": "",
+		"protectUsername": "",
+		"protectPassword": "",
+		"verifyTls": false,
+		"bridgeName": "UniFi Protect",
+		"bridgePin": "",
+		"bridgePort": 51826
 	},
 	"objects": [],
 	"instanceObjects": [

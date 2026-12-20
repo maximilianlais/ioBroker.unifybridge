@@ -1,182 +1,162 @@
 'use strict';
 
-/*
- * Created with @iobroker/create-adapter v4.3.0
- */
-
-// The adapter-core module gives you access to the core ioBroker functions
-// you need to create an adapter
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const readline = require('node:readline');
 const utils = require('@iobroker/adapter-core');
-
-// Load your modules here, e.g.:
-// const fs = require('fs');
+const { createHomebridgeConfig, writeHomebridgeConfig } = require('./lib/homebridge-config');
 
 class Unifybridge extends utils.Adapter {
-	/**
-	 * @param {Partial<utils.AdapterOptions>} [options] - Adapter options
-	 */
 	constructor(options) {
 		super({
 			...options,
 			name: 'unifybridge',
 		});
+
+		this.homebridgeProcess = null;
+		this.homebridgeConfigPath = null;
+		this.restartTimer = null;
+		this.restartDelay = 1000;
+		this.shuttingDown = false;
 		this.on('ready', this.onReady.bind(this));
-		this.on('stateChange', this.onStateChange.bind(this));
-		// this.on('objectChange', this.onObjectChange.bind(this));
-		// this.on('message', this.onMessage.bind(this));
 		this.on('unload', this.onUnload.bind(this));
 	}
 
-	/**
-	 * Is called when databases are connected and adapter received configuration.
-	 */
 	async onReady() {
-		// Initialize your adapter here
+		await this.setStateAsync('info.connection', false, true);
 
-		// Reset the connection indicator during startup
-		this.setState('info.connection', false, true);
+		if (
+			['protectHost', 'protectUsername', 'protectPassword'].some(
+				key => typeof this.config[key] !== 'string' || !this.config[key].trim(),
+			)
+		) {
+			this.log.warn('Configure the Protect host and dedicated local-user credentials in the adapter settings');
+			return;
+		}
 
-		// The adapters config (in the instance object everything under the attribute "native") is accessible via
-		// this.config:
-		this.log.debug(`config option1: ${this.config.option1}`);
-		this.log.debug(`config option2: ${this.config.option2}`);
-
-		/*
-		For every state in the system there has to be also an object of type state
-		Here a simple template for a boolean variable named "testVariable"
-		Because every adapter instance uses its own unique namespace variable names can't collide with other adapters variables
-
-		IMPORTANT: State roles should be chosen carefully based on the state's purpose.
-		           Please refer to the state roles documentation for guidance:
-		           https://www.iobroker.net/#en/documentation/dev/stateroles.md
-		*/
-		await this.setObjectNotExistsAsync('testVariable', {
-			type: 'state',
-			common: {
-				name: 'testVariable',
-				type: 'boolean',
-				role: 'indicator',
-				read: true,
-				write: true,
-			},
-			native: {},
-		});
-
-		// In order to get state updates, you need to subscribe to them. The following line adds a subscription for our variable we have created above.
-		this.subscribeStates('testVariable');
-		// You can also add a subscription for multiple states. The following line watches all states starting with "lights."
-		// this.subscribeStates('lights.*');
-		// Or, if you really must, you can also watch all states. Don't do this if you don't need to. Otherwise this will cause a lot of unnecessary load on the system:
-		// this.subscribeStates('*');
-
-		/*
-			setState examples
-			you will notice that each setState will cause the stateChange event to fire (because of above subscribeStates cmd)
-		*/
-		// the variable testVariable is set to true as command (ack=false)
-		await this.setState('testVariable', true);
-
-		// same thing, but the value is flagged "ack"
-		// ack should be always set to true if the value is received from or acknowledged from the target system
-		await this.setState('testVariable', { val: true, ack: true });
-
-		// same thing, but the state is deleted after 30s (getState will return null afterwards)
-		await this.setState('testVariable', { val: true, ack: true, expire: 30 });
-
-		// examples for the checkPassword/checkGroup functions
-		const pwdResult = await this.checkPasswordAsync('admin', 'iobroker');
-		this.log.info(`check user admin pw iobroker: ${pwdResult}`);
-
-		const groupResult = await this.checkGroupAsync('admin', 'admin');
-		this.log.info(`check group user admin group admin: ${groupResult}`);
-	}
-
-	/**
-	 * Is called when adapter shuts down - callback has to be called under any circumstances!
-	 *
-	 * @param {() => void} callback - Callback function
-	 */
-	onUnload(callback) {
 		try {
-			// Here you must clear all timeouts or intervals that may still be active
-			// clearTimeout(timeout1);
-			// clearTimeout(timeout2);
-			// ...
-			// clearInterval(interval1);
-
-			callback();
+			const homebridgeDir = path.join(utils.getAbsoluteInstanceDataDir(this), 'homebridge');
+			const config = createHomebridgeConfig(this.config, this.namespace);
+			this.homebridgeConfigPath = await writeHomebridgeConfig(homebridgeDir, config);
+			this.startHomebridge(homebridgeDir);
 		} catch (error) {
-			this.log.error(`Error during unloading: ${error.message}`);
+			this.log.error(`Unable to start the HomeKit bridge: ${error.message}`);
+		}
+	}
+
+	startHomebridge(homebridgeDir) {
+		const packageDir = path.resolve(path.dirname(require.resolve('homebridge')), '..');
+		const executable = path.join(packageDir, 'bin', 'homebridge');
+		const pluginDir = path.resolve(__dirname, 'node_modules');
+
+		this.log.info('Starting the managed Homebridge service');
+		const child = spawn(
+			process.execPath,
+			[executable, '-U', homebridgeDir, '-P', pluginDir, '--strict-plugin-resolution'],
+			{
+				cwd: homebridgeDir,
+				stdio: ['ignore', 'pipe', 'pipe'],
+				windowsHide: true,
+			},
+		);
+		this.homebridgeProcess = child;
+
+		readline
+			.createInterface({ input: child.stdout })
+			.on('line', line => line && this.log.info(`Homebridge: ${line}`));
+		readline
+			.createInterface({ input: child.stderr })
+			.on('line', line => line && this.log.warn(`Homebridge: ${line}`));
+
+		const stableTimer = setTimeout(() => {
+			this.restartDelay = 1000;
+		}, 60_000);
+		stableTimer.unref();
+		child.once('spawn', () => {
+			void this.setStateAsync('info.connection', true, true);
+		});
+		child.once('error', error => {
+			clearTimeout(stableTimer);
+			this.log.error(`Homebridge process error: ${error.message}`);
+			this.scheduleRestart(child, homebridgeDir);
+		});
+		child.once('exit', (code, signal) => {
+			clearTimeout(stableTimer);
+			if (code !== 0 && !this.shuttingDown) {
+				this.log.warn(`Homebridge exited (code ${code ?? 'unknown'}, signal ${signal ?? 'none'})`);
+			}
+			this.scheduleRestart(child, homebridgeDir);
+		});
+	}
+
+	scheduleRestart(child, homebridgeDir) {
+		if (this.shuttingDown || this.homebridgeProcess !== child || this.restartTimer) {
+			return;
+		}
+
+		this.homebridgeProcess = null;
+		void this.setStateAsync('info.connection', false, true);
+		const delay = this.restartDelay;
+		this.restartDelay = Math.min(this.restartDelay * 2, 60_000);
+		this.log.warn(`Restarting Homebridge in ${delay / 1000} seconds`);
+		this.restartTimer = setTimeout(() => {
+			this.restartTimer = null;
+			if (!this.shuttingDown) {
+				this.startHomebridge(homebridgeDir);
+			}
+		}, delay);
+		this.restartTimer.unref();
+	}
+
+	onUnload(callback) {
+		this.shuttingDown = true;
+		if (this.restartTimer) {
+			clearTimeout(this.restartTimer);
+			this.restartTimer = null;
+		}
+
+		const child = this.homebridgeProcess;
+		this.homebridgeProcess = null;
+		if (!child || child.exitCode !== null || child.signalCode !== null) {
+			void this.finishUnload(callback);
+			return;
+		}
+
+		let finished = false;
+		const finish = async () => {
+			if (finished) {
+				return;
+			}
+			finished = true;
+			clearTimeout(killTimer);
+			await this.finishUnload(callback);
+		};
+		const killTimer = setTimeout(() => {
+			child.kill('SIGKILL');
+			finish();
+		}, 5000);
+		killTimer.unref();
+		child.once('exit', finish);
+		child.kill('SIGTERM');
+	}
+
+	async finishUnload(callback) {
+		try {
+			if (this.homebridgeConfigPath) {
+				await fs.rm(this.homebridgeConfigPath, { force: true });
+				this.homebridgeConfigPath = null;
+			}
+		} catch (error) {
+			this.log.warn(`Unable to remove the temporary Homebridge credentials file: ${error.message}`);
+		} finally {
 			callback();
 		}
 	}
-
-	// If you need to react to object changes, uncomment the following block and the corresponding line in the constructor.
-	// You also need to subscribe to the objects with `this.subscribeObjects`, similar to `this.subscribeStates`.
-	// /**
-	//  * Is called if a subscribed object changes
-	//  * @param {string} id
-	//  * @param {ioBroker.Object | null | undefined} obj
-	//  */
-	// onObjectChange(id, obj) {
-	// 	if (obj) {
-	// 		// The object was changed
-	// 		this.log.info(`object ${id} changed: ${JSON.stringify(obj)}`);
-	// 	} else {
-	// 		// The object was deleted
-	// 		this.log.info(`object ${id} deleted`);
-	// 	}
-	// }
-
-	/**
-	 * Is called if a subscribed state changes
-	 *
-	 * @param {string} id - State ID
-	 * @param {ioBroker.State | null | undefined} state - State object
-	 */
-	onStateChange(id, state) {
-		if (state) {
-			// The state was changed
-			this.log.info(`state ${id} changed: ${state.val} (ack = ${state.ack})`);
-
-			if (state.ack === false) {
-				// This is a command from the user (e.g., from the UI or other adapter)
-				// and should be processed by the adapter
-				this.log.info(`User command received for ${id}: ${state.val}`);
-
-				// TODO: Add your control logic here
-			}
-		} else {
-			// The object was deleted or the state value has expired
-			this.log.info(`state ${id} deleted`);
-		}
-	}
-	// If you need to accept messages in your adapter, uncomment the following block and the corresponding line in the constructor.
-	// /**
-	//  * Some message was sent to this instance over message box. Used by email, pushover, text2speech, ...
-	//  * Using this method requires "common.messagebox" property to be set to true in io-package.json
-	//  * @param {ioBroker.Message} obj
-	//  */
-	// onMessage(obj) {
-	// 	if (typeof obj === 'object' && obj.message) {
-	// 		if (obj.command === 'send') {
-	// 			// e.g. send email or pushover or whatever
-	// 			this.log.info('send command');
-
-	// 			// Send response in callback if required
-	// 			if (obj.callback) this.sendTo(obj.from, obj.command, 'Message received', obj.callback);
-	// 		}
-	// 	}
-	// }
 }
 
 if (require.main !== module) {
-	// Export the constructor in compact mode
-	/**
-	 * @param {Partial<utils.AdapterOptions>} [options] - Adapter options
-	 */
 	module.exports = options => new Unifybridge(options);
 } else {
-	// otherwise start the instance directly
 	new Unifybridge();
 }

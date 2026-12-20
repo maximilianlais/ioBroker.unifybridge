@@ -2,25 +2,76 @@
 	"i18n": true,
 	"type": "panel",
 	"items": {
-		"option1": {
-			"type": "checkbox",
-			"label": "option1",
-			"newLine": true,
-			"xs": 12,
-			"sm": 12,
-			"md": 6,
-			"lg": 4,
-			"xl": 4
-		},
-		"option2": {
+		"protectHost": {
 			"type": "text",
-			"label": "option2",
+			"label": "Protect host or IP address",
 			"newLine": true,
 			"xs": 12,
 			"sm": 12,
 			"md": 6,
-			"lg": 4,
-			"xl": 4
+			"lg": 6,
+			"xl": 6
+		},
+		"protectUsername": {
+			"type": "text",
+			"label": "Protect local username",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"protectPassword": {
+			"type": "password",
+			"label": "Protect local password",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"verifyTls": {
+			"type": "checkbox",
+			"label": "Verify TLS certificates",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"bridgeName": {
+			"type": "text",
+			"label": "Apple Home bridge name",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"bridgePin": {
+			"type": "text",
+			"label": "Apple Home setup code",
+			"help": "Set a unique code in the format 123-45-678. Do not use a shared default.",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
+		},
+		"bridgePort": {
+			"type": "number",
+			"label": "Apple Home bridge port",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 6,
+			"lg": 6,
+			"xl": 6
 		}
 	}
 }
