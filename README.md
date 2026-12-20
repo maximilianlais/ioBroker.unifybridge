@@ -20,7 +20,7 @@ In the adapter instance settings, enter:
 - The HomeKit bridge name, optional pairing code, and port.
 - Whether to verify the Protect TLS certificate.
 
-Leave the pairing code empty to generate a stable, instance-specific code automatically. Save the settings and start the adapter, then open the **Apple Home pairing** tab to see the code and QR code. The code and setup URI are also published as `info.homekitSetupCode` and `info.homekitSetupUri`; a PNG QR code is available at `/files/unifybridge.<instance>/homekit-qr.png`. You can also enter your own unique code in the format `123-45-678`. Add the bridge to Apple Home using the code or QR code.
+Leave the pairing code empty to generate a stable, instance-specific code automatically. Save the settings and start the adapter, then open the **Apple Home pairing** tab to see the code and QR code. The code and setup URI are also published as `info.homekitSetupCode` and `info.homekitSetupUri`; a PNG QR code is available at `/files/unifybridge.<instance>.files/homekit-qr.png`. You can also enter your own eight-digit code, with or without separators. Codes with eight repeated digits or the sequences `12345678` and `87654321` are not allowed. Add the bridge to Apple Home using the code or QR code.
 
 The automatic code is derived from the instance name and is predictable, including across different ioBroker installations. Set your own unique code instead.
 

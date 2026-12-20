@@ -20,7 +20,7 @@ In den Adapter-Einstellungen sind einzugeben:
 - Der Name der HomeKit-Bridge, optional der Kopplungscode und der Port.
 - Ob Protect-TLS-Zertifikate geprüft werden sollen.
 
-Wenn das Feld für den Kopplungscode leer bleibt, erzeugt der Adapter einen stabilen, instanzspezifischen Code automatisch. Speichere die Einstellungen und starte den Adapter. Im Reiter **Apple-Home-Kopplung** werden anschließend Code und QR-Code angezeigt. Der Code und die Setup-URI werden auch in `info.homekitSetupCode` und `info.homekitSetupUri` veröffentlicht. Der PNG-QR-Code ist unter `/files/unifybridge.<instanz>/homekit-qr.png` verfügbar. Alternativ kann ein eigener eindeutiger Code im Format `123-45-678` eingetragen werden. Die Bridge wird in Apple Home mit dem Code oder QR-Code hinzugefügt.
+Wenn das Feld für den Kopplungscode leer bleibt, erzeugt der Adapter einen stabilen, instanzspezifischen Code automatisch. Speichere die Einstellungen und starte den Adapter. Im Reiter **Apple-Home-Kopplung** werden anschließend Code und QR-Code angezeigt. Der Code und die Setup-URI werden auch in `info.homekitSetupCode` und `info.homekitSetupUri` veröffentlicht. Der PNG-QR-Code ist unter `/files/unifybridge.<instanz>.files/homekit-qr.png` verfügbar. Alternativ kann ein eigener achtstelliger Code mit oder ohne Trennzeichen eingetragen werden. Acht gleiche Ziffern sowie die Folgen `12345678` und `87654321` sind nicht zulässig. Die Bridge wird in Apple Home mit dem Code oder QR-Code hinzugefügt.
 
 Der automatische Code wird aus dem Instanznamen abgeleitet und ist auch installationsübergreifend vorhersehbar. Lege stattdessen einen eigenen eindeutigen Code fest.
 

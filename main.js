@@ -83,10 +83,23 @@ class Unifybridge extends utils.Adapter {
 
 			const setupUri = homekitSetupUri(config.bridge.pin, this.namespace);
 			const qrCode = await homekitQrCode(config.bridge.pin, this.namespace);
-			await this.writeFileAsync(this.namespace, 'homekit-qr.png', qrCode);
+			let qrCodeFile = '';
+			try {
+				await this.setObjectNotExistsAsync('files', {
+					type: 'meta',
+					common: { name: 'HomeKit pairing files', type: 'meta.user' },
+					native: {},
+				});
+				await this.writeFileAsync(`${this.namespace}.files`, 'homekit-qr.png', qrCode);
+				qrCodeFile = `/files/${this.namespace}.files/homekit-qr.png`;
+			} catch (error) {
+				this.log.warn(
+					`Unable to store the HomeKit QR image; use the adapter settings instead: ${error.message}`,
+				);
+			}
 			await this.setStateAsync('info.homekitSetupCode', config.bridge.pin, true);
 			await this.setStateAsync('info.homekitSetupUri', setupUri, true);
-			await this.setStateAsync('info.homekitSetupQrCode', `/files/${this.namespace}/homekit-qr.png`, true);
+			await this.setStateAsync('info.homekitSetupQrCode', qrCodeFile, true);
 			this.startHomebridge(homebridgeDir);
 			void this.startProtectMedia();
 		} catch (error) {

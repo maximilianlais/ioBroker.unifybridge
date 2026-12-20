@@ -72,7 +72,7 @@
 				"bridgePin": {
 					"type": "text",
 					"label": "Apple Home setup code",
-					"help": "Set your own unique code; the automatically generated code is predictable.",
+					"help": "Leave blank to generate a predictable code, or enter your own eight-digit code.",
 					"newLine": true,
 					"xs": 12,
 					"sm": 12,

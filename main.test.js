@@ -67,6 +67,20 @@ describe('Homebridge configuration', () => {
 		assert.equal(qrCode.subarray(1, 4).toString('ascii'), 'PNG');
 	});
 
+	it('accepts eight digits without separators and formats them for Homebridge', () => {
+		const config = createHomebridgeConfig({ ...validSettings, bridgePin: '48217639' }, 'unifybridge.0');
+		assert.equal(config.bridge.pin, '482-17-639');
+	});
+
+	it('explains how to correct an invalid setup code', () => {
+		for (const pin of ['123-45-678', '87654321', '111-11-111', '482-17639', 'abcd']) {
+			assert.throws(
+				() => createHomebridgeConfig({ ...validSettings, bridgePin: pin }, 'unifybridge.0'),
+				/clear the setup code field/,
+			);
+		}
+	});
+
 	it('uses the same setup ID and URI as the Homebridge accessory', () => {
 		const config = createHomebridgeConfig(validSettings, 'unifybridge.0');
 		const accessory = new Accessory('Test bridge', '00000000-0000-4000-8000-000000000001');

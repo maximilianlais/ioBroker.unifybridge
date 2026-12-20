@@ -1,6 +1,7 @@
 {
 	"Settings": "Configurações",
 	"Apple Home pairing": "Emparelhamento com Apple Home",
+	"Leave blank to generate a predictable code, or enter your own eight-digit code.": "Deixe em branco para gerar um código previsível ou informe seu próprio código de oito dígitos.",
 	"Set your own unique code; the automatically generated code is predictable.": "Defina seu próprio código exclusivo; o código gerado automaticamente é previsível.",
 	"Save the settings and start the adapter to display the pairing code and QR code.": "Salve as configurações e inicie o adaptador para exibir o código de emparelhamento e o código QR.",
 	"Apple Home bridge name": "Apple Home bridge name",

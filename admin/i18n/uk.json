@@ -1,6 +1,7 @@
 {
 	"Settings": "Налаштування",
 	"Apple Home pairing": "Сполучення з Apple Home",
+	"Leave blank to generate a predictable code, or enter your own eight-digit code.": "Залиште поле порожнім для створення передбачуваного коду або введіть власний восьмизначний код.",
 	"Set your own unique code; the automatically generated code is predictable.": "Установіть власний унікальний код; автоматично створений код передбачуваний.",
 	"Save the settings and start the adapter to display the pairing code and QR code.": "Збережіть налаштування та запустіть адаптер, щоб показати код сполучення та QR-код.",
 	"Apple Home bridge name": "Apple Home bridge name",
