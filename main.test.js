@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { Accessory, Categories } = require('@homebridge/hap-nodejs');
+const { Accessory, Categories, Characteristic, Service } = require('@homebridge/hap-nodejs');
+const { NativeHomekit } = require('./lib/native-homekit');
 const {
 	bridgeUsername,
 	bridgePin,
@@ -26,6 +27,35 @@ const validSettings = {
 };
 
 describe('Homebridge configuration', () => {
+	it('sets the HomeKit bridge information from the local route and adapter version', async () => {
+		const bridge = new NativeHomekit(
+			{ name: 'unifybridge', log: { warn: message => assert.fail(message) } },
+			{ bridgeName: 'Test bridge', username: 'AA:BB:CC:DD:EE:FF', protectHost: '127.0.0.1:12345' },
+		);
+		const hapBridge = await bridge.createBridge();
+		const info = hapBridge.getService(Service.AccessoryInformation);
+		assert.ok(info);
+
+		assert.equal(info.getCharacteristic(Characteristic.Manufacturer).value, 'ioBroker');
+		assert.equal(info.getCharacteristic(Characteristic.SerialNumber).value, '127.0.0.1');
+		assert.equal(info.getCharacteristic(Characteristic.Model).value, 'unifybridge');
+		assert.equal(info.getCharacteristic(Characteristic.FirmwareRevision).value, require('./package.json').version);
+	});
+
+	it('reports an unavailable bridge address without preventing bridge creation', async () => {
+		const warnings = [];
+		const bridge = new NativeHomekit(
+			{ name: 'unifybridge', log: { warn: message => warnings.push(message) } },
+			{ bridgeName: 'Test bridge', username: 'AA:BB:CC:DD:EE:FF', protectHost: 'not a valid host %' },
+		);
+		const hapBridge = await bridge.createBridge();
+		const info = hapBridge.getService(Service.AccessoryInformation);
+		assert.ok(info);
+
+		assert.equal(info.getCharacteristic(Characteristic.SerialNumber).value, 'Unavailable');
+		assert.match(warnings[0], /Unable to determine the bridge IP address/);
+	});
+
 	it('does not depend on a separate Homebridge process', () => {
 		assert.equal(Object.prototype.hasOwnProperty.call(require('./package.json').dependencies, 'homebridge'), false);
 		assert.equal(require('./package.json').dependencies['@homebridge/hap-nodejs'] !== undefined, true);

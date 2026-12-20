@@ -30,6 +30,8 @@ Protect verwendet standardmäßig ein selbstsigniertes Zertifikat. Daher ist die
 
 Der Adapter speichert HAP-Kopplungsdaten und Zubehörpersistenz im Datenverzeichnis der ioBroker-Instanz mit eingeschränkten POSIX-Rechten. Protect-Zugangsdaten werden nicht in Adapter-Logs geschrieben.
 
+Apple Home zeigt für die Bridge `ioBroker` als Hersteller, `unifybridge` als Modell und die installierte Adapterversion als Firmware an. Als Seriennummer dient die beim Adapterstart ermittelte lokale IP-Adresse für die Verbindung zum Protect-Controller. Kann die Adresse nicht ermittelt werden, lautet die Seriennummer `Unavailable` und der Adapter protokolliert eine Warnung. Nach einer Änderung der IP-Adresse den Adapter neu starten.
+
 ## Kameradatenpunkte
 
 Für jede erkannte Kamera erstellt der Adapter die Datenpunkte `cameras.<codierte-kamera-id>.liveStream` und `cameras.<codierte-kamera-id>.snapshot`. `liveStream` enthält die RTSPS-URL des höchstauflösenden in Protect für RTSP aktivierten Kanals; RTSP muss für eine Kamera in Protect aktiviert sein, bevor die URL in einem RTSPS-kompatiblen Player verwendet wird. Ist kein Kanal verfügbar, bleibt die URL leer. `snapshot` enthält ein JPEG-Data-URL-Bild und wird standardmäßig alle 60 Sekunden aktualisiert; mit dem Intervall `0` werden automatische Snapshots deaktiviert.

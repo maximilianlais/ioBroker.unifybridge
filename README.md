@@ -30,6 +30,8 @@ Protect uses a self-signed certificate by default. TLS verification is therefore
 
 The adapter stores HAP pairing and accessory persistence under the ioBroker instance data directory with restrictive POSIX permissions. Protect credentials are never written to adapter logs.
 
+Apple Home displays the bridge manufacturer as `ioBroker`, the model as `unifybridge`, and the firmware as the installed adapter version. Its serial number is the local IP address selected for the route to the Protect controller, determined at adapter startup. If the address cannot be determined, the serial number is `Unavailable` and the adapter logs a warning. Restart the adapter after an IP address change.
+
 ## Camera media datapoints
 
 For each discovered camera, the adapter creates `cameras.<encoded-camera-id>.liveStream` and `cameras.<encoded-camera-id>.snapshot` states. `liveStream` contains an RTSPS URL for the highest-resolution channel that is enabled for RTSP in Protect; enable RTSP for a camera in Protect before using its URL in an RTSP-compatible player. The URL is blank when no channel is available. `snapshot` contains a JPEG data URL and refreshes every 60 seconds by default; set the snapshot refresh interval to `0` to disable automatic snapshots.
