@@ -24,7 +24,9 @@
     "node": ">= 22"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.5.0"
+    "@homebridge/hap-nodejs": "^2.4.0",
+    "@iobroker/adapter-core": "^3.5.0",
+    "@mgcrea/unifi-protect": "^0.2.0"
   },
   "devDependencies": {
     "@iobroker/adapter-dev": "^2.0.0",
