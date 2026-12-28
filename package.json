@@ -24,7 +24,7 @@
 		"node": ">= 22.20.0"
 	},
 	"dependencies": {
-		"@homebridge/hap-nodejs": "^2.3.1",
+		"@homebridge/hap-nodejs": "^2.4.0",
 		"@iobroker/adapter-core": "^3.5.0",
 		"homebridge-unifi-protect": "^8.5.3",
 		"qrcode": "^1.5.4",
