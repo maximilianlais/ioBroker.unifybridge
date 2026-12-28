@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { Accessory, Categories, Characteristic, Service } = require('@homebridge/hap-nodejs');
-const { NativeHomekit } = require('./lib/native-homekit');
+const { NativeHomekit, homekitAccessoryPorts } = require('./lib/native-homekit');
 const {
 	bridgeUsername,
 	bridgePin,
@@ -27,6 +27,12 @@ const validSettings = {
 };
 
 describe('Homebridge configuration', () => {
+	it('assigns external accessories ports separate from the bridge port', () => {
+		assert.deepEqual(homekitAccessoryPorts(51826, 3), [51827, 51828, 51829]);
+		assert.deepEqual(homekitAccessoryPorts(51826, 0), []);
+		assert.throws(() => homekitAccessoryPorts(65534, 2), /no available ports/);
+	});
+
 	it('sets the HomeKit bridge information from the local route and adapter version', async () => {
 		const bridge = new NativeHomekit(
 			{ name: 'unifybridge', log: { warn: message => assert.fail(message) } },
